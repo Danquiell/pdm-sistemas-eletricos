@@ -4,8 +4,12 @@ from google.cloud import bigquery
 from contrato_referencia import transformar,delivery_id,parse_utc
 P='pdm-sistema-eletrico-2026'
 HERE=pathlib.Path(__file__).resolve().parent
-manifest=json.loads((HERE/'manifesto.json').read_text())
-allowed=set(manifest['estacoes'])
+manifest=json.loads((HERE/'manifesto.json').read_text(encoding='utf-8'))
+manifests_by_run={}
+national_manifest=HERE/'manifesto_brasil.json'
+if national_manifest.is_file():
+    manifest_br=json.loads(national_manifest.read_text(encoding='utf-8'))
+    manifests_by_run[manifest_br['replay_run_id']]=manifest_br
 b=bigquery.Client(project=P)
 guard=threading.Lock(); initialized=False; hashes={}; locks={}
 
@@ -54,8 +58,9 @@ def consume(envelope):
         reject(e,mid,text,decode_error,[decode_error]);return
     try:
         row=transformar(e)
-        if e['codigo_estacao'] not in allowed:raise ValueError('ESTACAO_FORA_MANIFESTO')
-        if e['origem']['arquivo']!=manifest['snapshot'] or e['origem']['sha256_arquivo']!=manifest['sha256_arquivo']:
+        referencia=manifests_by_run.get(e['replay_run_id'],manifest)
+        if e['codigo_estacao'] not in referencia['estacoes']:raise ValueError('ESTACAO_FORA_MANIFESTO')
+        if e['origem']['arquivo']!=referencia['snapshot'] or e['origem']['sha256_arquivo']!=referencia['sha256_arquivo']:
             raise ValueError('SNAPSHOT_FORA_MANIFESTO')
         if not mid or not safe_time(published):raise ValueError('METADADOS_PUBSUB_AUSENTES')
         expected=dict(event_id=e['event_id'],replay_run_id=e['replay_run_id'],schema_version=e['schema_version'],
@@ -88,4 +93,5 @@ def register(app):
             return 'persistencia indisponivel; Pub/Sub deve reenviar',503
     @app.get('/inmet/healthz')
     def inmet_health():
-        return dict(servico='inmet-streaming-pdm',contrato='1.0.0',estacoes=len(allowed))
+        return dict(servico='inmet-streaming-pdm',contrato='1.0.0',estacoes=len(manifest['estacoes']),
+                    replays={run:len(ref['estacoes']) for run,ref in manifests_by_run.items()})

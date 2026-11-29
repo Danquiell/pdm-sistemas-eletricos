@@ -9,19 +9,24 @@ def evento(row,run,manifest,line):
     return dict(schema_version='1.0.0',event_id=identidade(row['codigo_estacao'],row['instante_utc']),
         replay_run_id=run,source='INMET_AUTOMATICA',modo='REPLAY_HISTORICO',
         codigo_estacao=row['codigo_estacao'],instante_utc=row['instante_utc'],publicado_em_utc=stamp,
-        origem=dict(arquivo=manifest['snapshot'],sha256_arquivo=manifest['sha256_arquivo'],linha=line,estagio='SILVER_HISTORICA'),
+        origem=dict(arquivo=manifest['snapshot'],sha256_arquivo=manifest['sha256_arquivo'],linha=line,
+                    estagio=manifest.get('estagio','SILVER_HISTORICA')),
         medicoes=row['medicoes'])
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--run-id',required=True);p.add_argument('--rate',type=float,default=20)
-    p.add_argument('--limit',type=int);a=p.parse_args()
+    p.add_argument('--limit',type=int)
+    p.add_argument('--manifesto',type=pathlib.Path,default=HERE/'manifesto.json')
+    a=p.parse_args()
     assert a.rate>0
     import re
     assert re.fullmatch(r'[a-z0-9][a-z0-9_-]{2,63}',a.run_id)
-    manifest=json.loads((HERE/'manifesto.json').read_text())
-    snapshot=HERE/manifest['snapshot']
+    manifest=json.loads(a.manifesto.read_text(encoding='utf-8'))
+    if manifest.get('replay_run_id',a.run_id)!=a.run_id:
+        p.error('--run-id precisa corresponder à execução declarada no manifesto')
+    snapshot=a.manifesto.parent/manifest['snapshot']
     assert hashlib.sha256(snapshot.read_bytes()).hexdigest()==manifest['sha256_arquivo']
-    checkpoint=HERE/('checkpoint_'+a.run_id+'.json')
+    checkpoint=a.manifesto.parent/('checkpoint_'+a.run_id+'.json')
     state=json.loads(checkpoint.read_text()) if checkpoint.exists() else {'ultima_linha':0,'sha256_arquivo':manifest['sha256_arquivo']}
     assert state['sha256_arquivo']==manifest['sha256_arquivo'], 'RUN_NAO_PODE_TROCAR_SNAPSHOT'
     publisher=pubsub_v1.PublisherClient()

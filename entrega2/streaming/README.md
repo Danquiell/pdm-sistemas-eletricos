@@ -108,3 +108,44 @@ assinatura push `pipeline-ons-push` (Cloud Run, com limpeza e enriquecimento, gr
 `restricao_coff_stream`) e a assinatura BigQuery `aula-pdm-sistema-eletrico-bq` (gravação
 direta, sem limpeza, em `restricao_coff_pubsub`). A segunda foi apagada em 25/10/2026. Nenhuma
 view usava `restricao_coff_pubsub`; a tabela continua lá com as 85 linhas que recebeu.
+## Replay nacional (Brasil)
+
+A tabela `usina_estacao_brasil_v1` cruza as coordenadas por vigência de cada usina com
+o catálogo nacional de estações automáticas do INMET. Entre as estações em operação
+na data segundo o cadastro, vence a menor distância geodésica. A UF não restringe
+o cruzamento. O código da estação resolve empates. Dados ausentes ou parciais
+conservam a estação escolhida e aparecem na qualidade do contexto do dia.
+
+O vínculo espacial cobre toda a Gold existente. O replay `brasil_202608_v1` cobre
+1 a 19 de agosto de 2026, o mesmo período da demonstração, para todos os estados com
+usinas na Gold. A agregação continua em horário de Brasília, igual ao contrato do ONS.
+O modelo e o contrato da API de inferência continuam os mesmos.
+
+No Cloud Shell, com acesso ao projeto `pdm-sistema-eletrico-2026`, execute de dentro
+de `entrega2/streaming` com Python e as dependências de `requirements.txt`:
+
+```bash
+curl --fail --location --output /tmp/inmet-pdm-2026.zip https://portal.inmet.gov.br/uploads/dadoshistoricos/2026.zip
+python preparar_brasil.py /tmp/inmet-pdm-2026.zip
+# O mesmo manifesto deve ir no consumidor e no produtor.
+./deploy.sh
+python produtor.py --manifesto manifesto_brasil.json --run-id brasil_202608_v1 --rate 20
+# Só aponte a API para a expansão após o aceite. O push é assíncrono.
+python validar_brasil.py manifesto_brasil.json --promover
+```
+
+O aceite compara o total de mensagens com o manifesto, valida um único vínculo
+por usina/dia e confere se a soma de perdas permanece igual à Gold. Ele também
+lista os vínculos interestaduais. Depois da promoção da view, consulte a API
+com `replay_run_id: "brasil_202608_v1"` e confira o contexto em uma usina fora do
+Nordeste. Para torná-lo o replay padrão, atualize somente a variável `RUN_OFICIAL`:
+
+```bash
+gcloud run services update api-anomalia-perda --project pdm-sistema-eletrico-2026 \
+  --region us-central1 --update-env-vars RUN_OFICIAL=brasil_202608_v1
+```
+
+O replay antigo continua disponível pelo ID `demo_20261018_01`. Para reverter apenas
+o padrão, use o mesmo comando com esse ID. O consumidor mantém os dois manifestos.
+Preserve o ZIP, o snapshot e seu hash para retomadas: outro conteúdo exige novo
+ID de replay, nunca a reutilização do mesmo checkpoint.

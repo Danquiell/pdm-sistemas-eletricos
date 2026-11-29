@@ -20,7 +20,7 @@
     },
     "codigo_estacao": {
       "type": "string",
-      "pattern": "^A[0-9]{3}$"
+      "pattern": "^[A-Z][0-9]{3}$"
     },
     "instante_utc": {
       "type": "string",

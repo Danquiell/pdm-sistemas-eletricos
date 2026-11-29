@@ -16,7 +16,7 @@ def parse_utc(value):
 def identidade(codigo_estacao,instante_utc):
     instant=parse_utc(instante_utc)
     if instant.minute or instant.second or instant.microsecond:raise ValueError('INSTANTE_FORA_DA_HORA')
-    if not re.fullmatch(r'A[0-9]{3}',codigo_estacao):raise ValueError('ESTACAO_INVALIDA')
+    if not re.fullmatch(r'[A-Z][0-9]{3}',codigo_estacao):raise ValueError('ESTACAO_INVALIDA')
     canonical=instant.strftime('%Y-%m-%dT%H:%M:%SZ')
     return str(uuid.uuid5(uuid.NAMESPACE_URL,f'INMET_AUTOMATICA|{codigo_estacao}|{canonical}|1'))
 

@@ -5,3 +5,4 @@ parquet_para_subir/
 dados/
 entrega2/streaming/snapshot_*.jsonl
 entrega2/streaming/checkpoint_*.json
+entrega2/streaming/manifesto_brasil.json
