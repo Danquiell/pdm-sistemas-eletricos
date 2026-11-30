@@ -133,8 +133,8 @@ Cada run gera seus próprios arquivos e sua view de contexto:
 No Cloud Shell, com acesso ao projeto `pdm-sistema-eletrico-2026`, execute de dentro
 de `entrega2/streaming` com Python e as dependências de `requirements.txt`:
 
-O servidor do INMET costuma derrubar a conexão no meio do download (erro 56 do
-curl). O laço abaixo retoma do ponto em que parou (`-C -`) e repete até completar;
+O servidor do INMET recusa o curl sem User-Agent de navegador (conexão resetada,
+0 bytes) e costuma derrubar a conexão no meio do download (erro 56 do curl). O laço abaixo retoma do ponto em que parou (`-C -`) e repete até completar;
 no fim, o `zipfile -t` confere o CRC de todos os arquivos do ZIP.
 
 ```bash
@@ -142,7 +142,10 @@ RUN=brasil_20260301_20260819_v1
 ZIP=/tmp/inmet-2026.zip
 URL=https://portal.inmet.gov.br/uploads/dadoshistoricos/2026.zip
 for tentativa in $(seq 1 20); do
-  curl --fail -L --retry 8 --retry-all-errors --retry-delay 5 -C - -o "$ZIP" "$URL" && break
+  curl --fail -L --http1.1 \
+    -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" \
+    -H "Referer: https://portal.inmet.gov.br/dadoshistoricos" \
+    --retry 8 --retry-all-errors --retry-delay 5 -C - -o "$ZIP" "$URL" && break
   echo "download interrompido (tentativa $tentativa); retomando..." >&2; sleep 5
 done
 python -m zipfile -t "$ZIP" && echo "ZIP íntegro"   # alternativa ao curl: wget -c -t 0 -O "$ZIP" "$URL"
