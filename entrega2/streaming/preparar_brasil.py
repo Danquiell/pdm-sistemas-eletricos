@@ -15,10 +15,13 @@ from contrato_referencia import METRICAS, limpar_valor
 
 HERE = pathlib.Path(__file__).resolve().parent
 P = 'pdm-sistema-eletrico-2026'
-RUN = 'brasil_202608_v1'
+RUN_PADRAO = 'brasil_20260301_20260819_v1'
 CFG = json.loads((HERE / 'config_projeto.json').read_text(encoding='utf-8'))['replay']
 INICIO = CFG['instante_utc_inicio_inclusivo']
 FIM = CFG['instante_utc_fim_exclusivo']
+DIA_INI = CFG['dia_local_inicio']
+DIA_FIM = CFG['dia_local_fim_inclusivo']
+RUN_VALIDO = re.compile(r'[a-z0-9][a-z0-9_-]{2,63}')  # mesma regra do produtor.py
 PREFIXOS = {
     'temperatura_c': 'TEMPERATURA DO AR - BULBO SECO',
     'vento_velocidade_ms': 'VENTO, VELOCIDADE HORARIA',
@@ -29,6 +32,17 @@ ARQUIVO = re.compile(
     r'^INMET_[A-Z]+_[A-Z]{2}_([A-Z]\d{3})_.+_\d{2}-\d{2}-\d{4}_A_(\d{2}-\d{2}-\d{4})\.CSV$',
     re.IGNORECASE,
 )
+
+
+def validar_run(run):
+    # O run entra em nomes de arquivo, de view e no SQL; só aceita caracteres seguros.
+    if not RUN_VALIDO.fullmatch(run):
+        raise ValueError(f'run inválido: {run!r} (3 a 64 caracteres: minúsculas, dígitos, _ ou -)')
+    return run
+
+
+def nome_view(run):
+    return 'v_energia_inmet_' + validar_run(run).replace('-', '_')
 
 
 def sha256(path):
@@ -90,7 +104,8 @@ def observacoes(pacote, arquivo, codigo):
                        'arquivo_historico': arquivo.filename}
 
 
-def gerar_snapshot(archive, estacoes, destino):
+def gerar_snapshot(archive, estacoes, destino, run):
+    validar_run(run)
     destino.mkdir(parents=True, exist_ok=True)
     estacoes = set(estacoes)
     chaves = {}
@@ -107,7 +122,7 @@ def gerar_snapshot(archive, estacoes, destino):
                 chaves[chave] = row
     if not chaves:
         raise ValueError('Nenhuma estação selecionada tem observações no recorte')
-    snapshot = destino / 'snapshot_inmet_brasil_202608_v1.jsonl'
+    snapshot = destino / f'snapshot_inmet_{run}.jsonl'
     with snapshot.open('wb') as out:
         for chave in sorted(chaves):
             out.write((json.dumps(chaves[chave], ensure_ascii=False, separators=(',', ':')) + '\n').encode())
@@ -117,30 +132,42 @@ def gerar_snapshot(archive, estacoes, destino):
         if any(limpar_valor(c, row['medicoes'][c])[0] is not None for c in METRICAS)
     )
     manifesto = {
-        'schema_version': '1.0.0', 'project_id': P, 'replay_run_id': RUN,
+        'schema_version': '1.0.0', 'project_id': P, 'replay_run_id': run,
         'snapshot': snapshot.name, 'sha256_arquivo': sha256(snapshot),
         'estacoes': sorted(estacoes), 'n_estacoes': len(estacoes), 'n_eventos': len(chaves),
         'estagio': 'CSV_ORIGINAL',
         'inicio_inclusivo': INICIO, 'fim_exclusivo': FIM,
+        'dia_local_inicio': DIA_INI, 'dia_local_fim_inclusivo': DIA_FIM,
         'sha256_zip_inmet': sha256(archive), 'cortes_por_estacao': cortes,
         'eventos_por_estacao': dict(sorted(por_estacao.items())),
         'estacoes_sem_eventos': sorted(estacoes - por_estacao.keys()),
         'estacoes_sem_medicoes_validas': sorted(estacoes - uteis.keys()),
     }
-    (destino / 'manifesto_brasil.json').write_text(
+    (destino / f'manifesto_{run}.json').write_text(
         json.dumps(manifesto, ensure_ascii=False, indent=2) + '\n', encoding='utf-8'
     )
     return manifesto
 
 
-def estacoes_bigquery():
+def sql_contexto(run):
+    """Preenche o molde do 05 com o run, a view e a janela do config."""
+    sql = (HERE / '05_contexto_brasil.sql').read_text(encoding='utf-8')
+    for marca, valor in (('@@VIEW@@', nome_view(run)), ('@@RUN@@', run),
+                         ('@@DIA_INI@@', DIA_INI), ('@@DIA_FIM@@', DIA_FIM)):
+        sql = sql.replace(marca, valor)
+    if '@@' in sql:
+        raise ValueError('05_contexto_brasil.sql tem marcador sem preencher')
+    return sql
+
+
+def estacoes_bigquery(run):
     from google.cloud import bigquery
 
     client = bigquery.Client(project=P)
-    for nome in ('04_vinculos_brasil.sql', '05_contexto_brasil.sql'):
-        client.query((HERE / nome).read_text(encoding='utf-8'), location='US').result()
+    client.query((HERE / '04_vinculos_brasil.sql').read_text(encoding='utf-8'), location='US').result()
+    client.query(sql_contexto(run), location='US').result()
     sql = f"""SELECT DISTINCT codigo_estacao
-        FROM `{P}.sistema_eletrico_gold.v_energia_inmet_brasil_v1`
+        FROM `{P}.sistema_eletrico_gold.{nome_view(run)}`
         WHERE codigo_estacao IS NOT NULL ORDER BY 1"""
     return [row.codigo_estacao for row in client.query(sql, location='US').result()]
 
@@ -150,10 +177,16 @@ def main():
     parser.add_argument('zip_inmet', type=pathlib.Path)
     parser.add_argument('--diretorio', type=pathlib.Path, default=HERE)
     parser.add_argument('--estacoes', type=pathlib.Path, help='Lista JSON para geração local sem GCP')
+    parser.add_argument('--run-id', default=RUN_PADRAO,
+                        help=f'ID do replay (padrão: {RUN_PADRAO}); nomeia snapshot, manifesto e view')
     args = parser.parse_args()
+    try:
+        validar_run(args.run_id)
+    except ValueError as erro:
+        parser.error(str(erro))
     estacoes = (json.loads(args.estacoes.read_text(encoding='utf-8'))
-                if args.estacoes else estacoes_bigquery())
-    manifesto = gerar_snapshot(args.zip_inmet, estacoes, args.diretorio)
+                if args.estacoes else estacoes_bigquery(args.run_id))
+    manifesto = gerar_snapshot(args.zip_inmet, estacoes, args.diretorio, args.run_id)
     print(json.dumps(manifesto, ensure_ascii=False, indent=2))
 
 

@@ -32,7 +32,7 @@ SELECT replay_run_id,codigo_estacao,dia,temperatura_media_c,vento_medio_ms,
  codigo_estacao IN ('A369','A349','A421','A425','A437') radiacao_sensor_suspeito_relatorio,
  GREATEST(COALESCE(atualizado_i,TIMESTAMP '1970-01-01'),COALESCE(atualizado_a,TIMESTAMP '1970-01-01')) atualizado_em_utc
 FROM i FULL OUTER JOIN a USING(replay_run_id,codigo_estacao,dia)
-WHERE dia BETWEEN '2026-08-01' AND '2026-08-19';
+WHERE dia BETWEEN '2026-03-01' AND '2026-08-19';
 
 CREATE OR REPLACE VIEW `pdm-sistema-eletrico-2026.sistema_eletrico_gold.v_energia_inmet_stream_diario` AS
 WITH runs AS (

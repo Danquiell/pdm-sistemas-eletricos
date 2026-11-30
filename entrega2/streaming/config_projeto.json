@@ -20,10 +20,10 @@
     "meteorologia": "STREAMING_REPLAY_HISTORICO"
   },
   "replay": {
-    "dia_local_inicio": "2026-08-01",
+    "dia_local_inicio": "2026-03-01",
     "dia_local_fim_inclusivo": "2026-08-19",
     "timezone": "America/Sao_Paulo",
-    "instante_utc_inicio_inclusivo": "2026-08-01T03:00:00Z",
+    "instante_utc_inicio_inclusivo": "2026-03-01T03:00:00Z",
     "instante_utc_fim_exclusivo": "2026-08-20T04:00:00Z",
     "margem_final": "Inclui a leitura 2026-08-20T03:00:00Z para fechar os acumulados do dia 19. Valores instantaneos dessa leitura pertencem ao dia 20 e ficam fora da analise.",
     "eventos_por_segundo": 20,

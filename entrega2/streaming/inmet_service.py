@@ -6,10 +6,12 @@ P='pdm-sistema-eletrico-2026'
 HERE=pathlib.Path(__file__).resolve().parent
 manifest=json.loads((HERE/'manifesto.json').read_text(encoding='utf-8'))
 manifests_by_run={}
-national_manifest=HERE/'manifesto_brasil.json'
-if national_manifest.is_file():
+# Um manifesto_<run>.json por replay nacional; os antigos continuam válidos.
+for national_manifest in sorted(HERE.glob('manifesto_*.json')):
     manifest_br=json.loads(national_manifest.read_text(encoding='utf-8'))
-    manifests_by_run[manifest_br['replay_run_id']]=manifest_br
+    run_br=manifest_br['replay_run_id']
+    if run_br in manifests_by_run:raise RuntimeError(f'Replay {run_br} declarado em mais de um manifesto')
+    manifests_by_run[run_br]=manifest_br
 b=bigquery.Client(project=P)
 guard=threading.Lock(); initialized=False; hashes={}; locks={}
 
