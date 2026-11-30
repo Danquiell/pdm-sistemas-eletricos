@@ -148,7 +148,10 @@ for tentativa in $(seq 1 20); do
     --retry 8 --retry-all-errors --retry-delay 5 -C - -o "$ZIP" "$URL" && break
   echo "download interrompido (tentativa $tentativa); retomando..." >&2; sleep 5
 done
-python -m zipfile -t "$ZIP" && echo "ZIP íntegro"   # alternativa ao curl: wget -c -t 0 -O "$ZIP" "$URL"
+# Alternativa ao laço com curl (também precisa de User-Agent e Referer):
+# wget -c -t 0 --user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" \
+#   --header="Referer: https://portal.inmet.gov.br/dadoshistoricos" -O "$ZIP" "$URL"
+python -m zipfile -t "$ZIP" && echo "ZIP íntegro"
 
 # Cobertura: usa o mesmo critério do preparar_brasil.py (última edição de cada estação).
 # Precisa começar até 01/03/2026 e ir até 20/08/2026, pois a leitura das 03:00Z do dia 20
