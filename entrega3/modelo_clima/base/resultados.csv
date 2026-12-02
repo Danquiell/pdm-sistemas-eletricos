@@ -1,0 +1,4 @@
+versao,dias,erro,alertas,quedas_pct,quedas_com_2pct_alertas
+sem clima,38007,13.45,843,11.6,10.49
+clima embaralhado,38007,13.35,1077,13.62,10.17
+com clima,38007,10.91,556,15.84,20.92

@@ -1,0 +1,9 @@
+fastapi==0.155.0
+uvicorn==0.54.0
+pydantic==2.14.1
+google-cloud-bigquery==3.46.1
+joblib==1.5.3
+numpy==2.4.4
+pandas==3.0.3
+pyarrow==26.0.1
+scikit-learn==1.8.0

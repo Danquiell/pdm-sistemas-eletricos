@@ -5,13 +5,16 @@ Repositório: https://github.com/Danquiell/pdm-sistemas-eletricos
 Pipeline Medallion no BigQuery e detecção de anomalia com BigQuery ML, sobre os dados
 abertos de restrição de geração (constrained-off) de usinas eólicas e fotovoltaicas.
 
-O repositório tem duas entregas:
+O repositório tem três entregas:
 
 - **Entrega 1** (raiz e `sql/`): carga em lote dos dados do ONS, camadas Bronze, Silver e
   Gold, e o modelo que marca os dias anômalos de perda.
 - **Entrega 2** (`entrega2/`): o clima do INMET chegando em streaming, a junção do clima com
   a energia de cada usina e uma API no Cloud Run que responde se um dia é anômalo e devolve o
   clima daquele dia. Ver a seção [Entrega 2](#entrega-2) no fim.
+- **Entrega 3** (`entrega3/`): Pub/Sub, Dataflow e BigQuery em fluxo contínuo. O Dataflow
+  chama a API, que responde com o K-Means e com um modelo novo que usa o clima para estimar
+  quanto a usina deveria gerar. Ver [entrega3/README.md](entrega3/README.md).
 
 Projeto GCP: `pdm-sistema-eletrico-2026`
 Bucket: `gs://dados-ons/bronze/restricao_coff/` — 64 arquivos Parquet, 138 MB
@@ -117,7 +120,7 @@ perda alta com vento forte e uma perda alta com vento fraco contam histórias di
 
 | O quê | Onde |
 |---|---|
-| API de anomalias | https://api-anomalia-perda-ag2ve5rgla-uc.a.run.app (`/v1/predict`, `/predict`, `/health`, `/docs`) |
+| API de anomalias | https://api-anomalia-perda-ag2ve5rgla-uc.a.run.app (`/v1/predict`, `/v2/predict`, `/predict`, `/health`, `/docs`) |
 | Serviço do streaming | Cloud Run `pipeline-ons-streaming` |
 | Clima + energia | BigQuery `sistema_eletrico_gold.v_energia_inmet_stream_diario` |
 | Modelo registrado | Vertex AI Model Registry, `pdm-anomalia-perda`, versão 1 |

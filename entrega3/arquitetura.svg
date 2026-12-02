@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 430" font-family="Arial, sans-serif" font-size="14" fill="#191919">
+  <defs><marker id="s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#555"/></marker></defs>
+  <rect width="940" height="430" fill="#fff"/>
+  <g fill="#f4f7fb" stroke="#257de0" stroke-width="1.5">
+    <rect x="20" y="40" width="190" height="60" rx="4"/><rect x="20" y="130" width="190" height="60" rx="4"/>
+    <rect x="265" y="85" width="180" height="60" rx="4"/><rect x="20" y="250" width="190" height="60" rx="4"/>
+    <rect x="265" y="250" width="180" height="60" rx="4"/><rect x="500" y="250" width="180" height="60" rx="4"/>
+    <rect x="500" y="85" width="180" height="84" rx="4"/><rect x="735" y="250" width="185" height="60" rx="4"/>
+  </g>
+  <rect x="20" y="355" width="900" height="52" rx="4" fill="#fff7f2" stroke="#f47230" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <g text-anchor="middle">
+    <text x="115" y="66" font-weight="bold">Energia do ONS (lote)</text><text x="115" y="86">Bronze, Silver e Gold</text>
+    <text x="115" y="156" font-weight="bold">Clima do INMET</text><text x="115" y="176">Pub/Sub e Cloud Run</text>
+    <text x="355" y="111" font-weight="bold">BigQuery</text><text x="355" y="131">energia e clima por dia</text>
+    <text x="590" y="110" font-weight="bold">API no Cloud Run</text><text x="590" y="131">1. K-Means</text><text x="590" y="152">2. geração com clima</text>
+    <text x="115" y="276" font-weight="bold">Eventos</text><text x="115" y="296">uma usina em um dia</text>
+    <text x="355" y="276" font-weight="bold">Pub/Sub</text><text x="355" y="296">tópico usina-dia</text>
+    <text x="590" y="276" font-weight="bold">Dataflow</text><text x="590" y="296">junta evento e resposta</text>
+    <text x="827" y="276" font-weight="bold">BigQuery (Gold)</text><text x="827" y="296">alertas_tempo_real</text>
+    <text x="470" y="387"><tspan font-weight="bold">n8n (a fazer):</tspan> inicia o envio, verifica a API e o Dataflow e envia avisos</text>
+  </g>
+  <g stroke="#555" stroke-width="1.6" fill="none" marker-end="url(#s)">
+    <path d="M210 70H237V105H263"/><path d="M210 160H237V125H263"/>
+    <path d="M355 145V210H115V248"/><path d="M210 280H263"/><path d="M445 280H498"/><path d="M680 280H733"/>
+    <path d="M575 250V171"/><path d="M605 169V248"/>
+  </g>
+  <text x="568" y="214" text-anchor="end" fill="#555">chamada HTTP</text><text x="613" y="214" fill="#555">resposta</text>
+  <g stroke="#f47230" stroke-width="1.5" stroke-dasharray="6 4" fill="none"><path d="M115 355V312"/><path d="M590 355V312"/><path d="M827 355V312"/></g>
+</svg>
