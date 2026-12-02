@@ -6,7 +6,7 @@ gerado pelo `montar_workflow.py`, que lê o `../modelo_clima/eventos.sql`.
 
 | Etapa | Nó | O que faz |
 |---|---|---|
-| 1 | Webhook e Parâmetros | Recebe `POST /webhook/pdm-entrega3` com os dias e a usina |
+| 1 | Executar manualmente e Horário automático | Inicia o fluxo na apresentação ou a cada 30 minutos |
 | 2 | Verifica a API | `GET /health` precisa responder 200 |
 | 3 | Verifica o Dataflow | O job `alertas-usinas` precisa estar em `JOB_STATE_RUNNING` |
 | 4 | API e Dataflow ok? | Se algum falhar: `AVISO: falha nas verificações`, sem publicar nada |
@@ -16,31 +16,35 @@ gerado pelo `montar_workflow.py`, que lê o `../modelo_clima/eventos.sql`.
 | 8 | Espera e conferência | Conta eventos, erros e alertas desde o início da execução |
 | 9 | Erro ou alerta? | `AVISO: erro ou alerta`, com as usinas marcadas, ou `Fim: tudo normal` |
 
-O aviso fica na própria execução do n8n e na resposta do webhook. Ainda não há canal externo.
+O aviso aparece no último nó da execução, dentro do n8n. Ainda não há canal externo.
+
+## Como executar
+
+- **Na apresentação:** abra o workflow, ajuste o nó **Parâmetros** se precisar e clique em
+  **Execute workflow**.
+- **Por horário:** o nó **Horário automático** roda a cada 30 minutos, mas só com o workflow
+  publicado. Para desligar o horário, despublique o workflow.
+
+O horário usa os mesmos parâmetros. Com o Dataflow ligado, cada execução publica os eventos de novo.
 
 ## Parâmetros
 
-Os parâmetros vão no corpo JSON. Todos são opcionais.
+Edite os valores no nó **Parâmetros** do n8n.
 
 | Parâmetro | Padrão | Uso |
 |---|---|---|
-| `dia` | `2026-08-01` | Um ou mais dias, separados por vírgula |
-| `usina` | vazio | `id_ons` de uma usina, como `CJU_BACAN` |
+| `dias` | `2026-08-01` | Um ou mais dias, separados por vírgula |
+| `usina` | vazio | `id_ons` de uma usina, como `CJU_BACAN`. Vazio envia todas |
 | `espera_s` | `40` | Segundos de espera antes de conferir o BigQuery |
 | `simular` | `false` | Busca e prepara os eventos, mas não publica nem verifica o Dataflow |
-| `so_conferir` | `false` | Só confere os últimos `janela_min` minutos (padrão 30) |
-
-```bash
-curl -s -X POST https://n8n.srv953873.hstgr.cloud/webhook/pdm-entrega3 \
-  -H "Content-Type: application/json" \
-  -d '{"dia":"2026-08-08,2026-08-16","usina":"CJU_BACAN","espera_s":20}'
-```
+| `so_conferir` | `false` | Só confere os últimos `janela_min` minutos |
+| `janela_min` | `30` | Janela do modo `so_conferir` |
 
 ## Resultado em 02/12/2026
 
 Os testes foram feitos com o Dataflow em Running, depois do `PRONTO` do `aquecer.sh`.
 
-| Chamada | Tempo | Resultado |
+| Parâmetros | Tempo | Resultado |
 |---|---|---|
 | `CJU_BACAN` em 08/08 e 16/08, espera de 20 s | 29 s | 2 de 2 eventos chegaram. 1 alerta de geração em 16/08: 48,7% real, 81,4% esperado, com apoio do ONS |
 | 01/08 inteiro, espera de 40 s | 49 s | 234 de 234 chegaram, 0 erros, 5 alertas de geração e 12 anomalias do K-Means. Só a Canudos I tem apoio do ONS |
@@ -59,7 +63,6 @@ consulta 3, que conta os últimos 30 minutos.
    `https://www.googleapis.com/auth/cloud-platform`. A chave não vai para o GitHub.
 3. Importe o `workflow.json` e escolha essa credencial nos nós HTTP e BigQuery. O workflow e a
    credencial precisam estar no mesmo projeto do n8n.
-4. Publique o workflow para ativar o webhook.
 
 Para gerar o `workflow.json` de novo depois de mudar o `eventos.sql`:
 

@@ -3,22 +3,35 @@
   "name": "Trabalho PDM - Entrega 3",
   "nodes": [
     {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "pdm-entrega3",
-        "responseMode": "lastNode",
-        "responseData": "firstEntryJson",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2.1,
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
       "position": [
         0,
-        400
+        300
       ],
-      "id": "d1d1cdf2-1f43-5634-bbe4-260ca34d2858",
-      "name": "Webhook",
-      "webhookId": "66ddc75b-47e6-5ac2-8422-de77c4058f9e"
+      "id": "590ab848-1ca1-5c4f-a015-7d41598e2347",
+      "name": "Executar manualmente"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        500
+      ],
+      "id": "424db5e1-3ff7-59f0-bc1c-34592119b13c",
+      "name": "Horário automático"
     },
     {
       "parameters": {
@@ -27,44 +40,38 @@
             {
               "id": "19a36ff0-2770-570b-95d8-e5d12fde6711",
               "name": "dias",
-              "value": "={{ String(($json.body?.dia ?? $json.query?.dia ?? '2026-08-01')).replace(/\\s/g, '') }}",
+              "value": "2026-08-01",
               "type": "string"
             },
             {
               "id": "cc547fbe-4e46-5b30-b95c-e8a554493360",
               "name": "usina",
-              "value": "={{ String(($json.body?.usina ?? $json.query?.usina ?? '')).trim() }}",
+              "value": "",
               "type": "string"
             },
             {
               "id": "19e6463d-03e8-5a6d-b01c-5de64dd5bb46",
               "name": "espera_s",
-              "value": "={{ Number(($json.body?.espera_s ?? $json.query?.espera_s ?? 40)) }}",
+              "value": 40,
               "type": "number"
-            },
-            {
-              "id": "2df8b250-843c-505c-a9cc-2ede6556e317",
-              "name": "so_conferir",
-              "value": "={{ String(($json.body?.so_conferir ?? $json.query?.so_conferir ?? false)) === 'true' }}",
-              "type": "boolean"
             },
             {
               "id": "511acb1f-c336-5a97-865b-b80eef82951f",
               "name": "simular",
-              "value": "={{ String(($json.body?.simular ?? $json.query?.simular ?? false)) === 'true' }}",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "2df8b250-843c-505c-a9cc-2ede6556e317",
+              "name": "so_conferir",
+              "value": false,
               "type": "boolean"
             },
             {
               "id": "8a1ecadc-ce60-5569-8adf-4fb9655a471e",
               "name": "janela_min",
-              "value": "={{ Number(($json.body?.janela_min ?? $json.query?.janela_min ?? 30)) }}",
+              "value": 30,
               "type": "number"
-            },
-            {
-              "id": "61fbc848-e00a-51dc-91de-0222e447a44a",
-              "name": "inicio",
-              "value": "={{ (String(($json.body?.so_conferir ?? $json.query?.so_conferir ?? false)) === 'true' ? $now.minus({ minutes: Number(($json.body?.janela_min ?? $json.query?.janela_min ?? 30)) }) : $now).toUTC().toFormat('yyyy-MM-dd HH:mm:ss') }}",
-              "type": "string"
             }
           ]
         },
@@ -78,6 +85,42 @@
       ],
       "id": "faba24ad-965b-585c-a3c2-f65d69e4dce9",
       "name": "Parâmetros"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "19a36ff0-2770-570b-95d8-e5d12fde6711",
+              "name": "dias",
+              "value": "={{ String($json.dias).replace(/\\s/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "cc547fbe-4e46-5b30-b95c-e8a554493360",
+              "name": "usina",
+              "value": "={{ String($json.usina ?? '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "61fbc848-e00a-51dc-91de-0222e447a44a",
+              "name": "inicio",
+              "value": "={{ ($json.so_conferir ? $now.minus({ minutes: Number($json.janela_min) }) : $now).toUTC().toFormat('yyyy-MM-dd HH:mm:ss') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        400
+      ],
+      "id": "91e8ade5-e93b-5625-a931-86e132f96839",
+      "name": "Início da execução"
     },
     {
       "parameters": {
@@ -108,7 +151,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
+        660,
         400
       ],
       "id": "6069de06-f15e-5021-9e2c-189910ddb109",
@@ -143,8 +186,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        660,
-        520
+        880,
+        500
       ],
       "id": "05710edf-0fd8-5a8a-aed1-b223da6b388d",
       "name": "Só simular?"
@@ -303,11 +346,11 @@
             "namedParameters": [
               {
                 "name": "dias",
-                "value": "={{ $('Parâmetros').first().json.dias }}"
+                "value": "={{ $('Início da execução').first().json.dias }}"
               },
               {
                 "name": "usina",
-                "value": "={{ $('Parâmetros').first().json.usina }}"
+                "value": "={{ $('Início da execução').first().json.usina }}"
               }
             ]
           }
@@ -332,7 +375,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Cada linha do eventos.sql ja e o evento em JSON. O Pub/Sub recebe o texto em base64.\n// Ate 500 mensagens por chamada (o limite do Pub/Sub e 1.000).\nconst p = $('Parâmetros').first().json;\nconst eventos = $input.all().map(i => i.json.evento).filter(Boolean);\nif (eventos.length === 0) return [{ json: { total: 0, dias: p.dias, usina: p.usina } }];\n\nconst LOTE = 500;\nconst saida = [];\nfor (let i = 0; i < eventos.length; i += LOTE) {\n  const parte = eventos.slice(i, i + LOTE);\n  saida.push({ json: {\n    total: eventos.length, lote: saida.length + 1, mensagens_no_lote: parte.length,\n    corpo: { messages: parte.map(e => ({ data: Buffer.from(e, 'utf8').toString('base64') })) },\n  } });\n}\nif (p.simular) saida[0].json.eventos = eventos;\nreturn saida;"
+        "jsCode": "// Cada linha do eventos.sql ja e o evento em JSON. O Pub/Sub recebe o texto em base64.\n// Ate 500 mensagens por chamada (o limite do Pub/Sub e 1.000).\nconst p = $('Início da execução').first().json;\nconst eventos = $input.all().map(i => i.json.evento).filter(Boolean);\nif (eventos.length === 0) return [{ json: { total: 0, dias: p.dias, usina: p.usina } }];\n\nconst LOTE = 500;\nconst saida = [];\nfor (let i = 0; i < eventos.length; i += LOTE) {\n  const parte = eventos.slice(i, i + LOTE);\n  saida.push({ json: {\n    total: eventos.length, lote: saida.length + 1, mensagens_no_lote: parte.length,\n    corpo: { messages: parte.map(e => ({ data: Buffer.from(e, 'utf8').toString('base64') })) },\n  } });\n}\nif (p.simular) saida[0].json.eventos = eventos;\nreturn saida;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -420,7 +463,7 @@
           "conditions": [
             {
               "id": "28b1f31f-f988-52f0-ad18-8c9a53339cd2",
-              "leftValue": "={{ $('Parâmetros').first().json.simular }}",
+              "leftValue": "={{ $('Início da execução').first().json.simular }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -601,7 +644,7 @@
     {
       "parameters": {
         "resume": "timeInterval",
-        "amount": "={{ $('Parâmetros').first().json.espera_s }}",
+        "amount": "={{ $('Início da execução').first().json.espera_s }}",
         "unit": "seconds"
       },
       "type": "n8n-nodes-base.wait",
@@ -631,7 +674,7 @@
             "namedParameters": [
               {
                 "name": "inicio",
-                "value": "={{ $('Parâmetros').first().json.inicio }}"
+                "value": "={{ $('Início da execução').first().json.inicio }}"
               }
             ]
           }
@@ -671,7 +714,7 @@
             "namedParameters": [
               {
                 "name": "inicio",
-                "value": "={{ $('Parâmetros').first().json.inicio }}"
+                "value": "={{ $('Início da execução').first().json.inicio }}"
               }
             ]
           }
@@ -711,7 +754,7 @@
             "namedParameters": [
               {
                 "name": "inicio",
-                "value": "={{ $('Parâmetros').first().json.inicio }}"
+                "value": "={{ $('Início da execução').first().json.inicio }}"
               }
             ]
           }
@@ -736,7 +779,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const p = $('Parâmetros').first().json;\nconst t = $('Conta eventos').first().json;\n// O BigQuery devolve BOOL como texto (\"true\"/\"false\").\nconst b = v => v === true || v === 'true';\nconst usinas = $('Lista usinas marcadas').all().map(i => i.json).filter(j => j.nom_usina)\n  .map(j => ({ ...j, geracao_alerta: b(j.geracao_alerta), kmeans_anomalia: b(j.kmeans_anomalia),\n               apoio_ons: j.apoio_ons == null ? null : b(j.apoio_ons) }));\nconst erros = $('Lista erros').all().map(i => i.json).filter(j => j.erro);\n\n// No modo so_conferir nada foi publicado nesta execucao.\nlet publicados = null;\ntry { publicados = $('Registra publicação').first().json.publicados; } catch (e) {}\n\nconst n = v => Number(v ?? 0);\nconst resumo = {\n  conferido_desde_utc: p.inicio,\n  modo: p.so_conferir ? 'só conferência' : 'envio completo',\n  dias: p.so_conferir ? null : p.dias, usina: p.usina || null,\n  publicados,\n  eventos: n(t.eventos), erros: n(t.erros),\n  alertas_geracao: n(t.alertas_geracao), anomalias_kmeans: n(t.anomalias_kmeans),\n};\nresumo.incompleto = publicados != null && resumo.eventos < publicados;\nresumo.tem_erro_ou_alerta = resumo.incompleto || resumo.erros > 0 ||\n                            resumo.alertas_geracao > 0 || resumo.anomalias_kmeans > 0;\nresumo.texto = (publicados != null ? `${resumo.eventos} de ${publicados} eventos publicados chegaram ao BigQuery` :\n                                     `${resumo.eventos} eventos`) +\n  `, ${resumo.erros} erros, ${resumo.alertas_geracao} alertas de geração, ${resumo.anomalias_kmeans} anomalias do K-Means` +\n  (resumo.incompleto ? '. Ainda faltam eventos: aumente espera_s ou rode só conferir' : '');\nresumo.usinas_marcadas = usinas;\nresumo.mensagens_erro = erros;\nreturn [{ json: resumo }];"
+        "jsCode": "const p = $('Início da execução').first().json;\nconst t = $('Conta eventos').first().json;\n// O BigQuery devolve BOOL como texto (\"true\"/\"false\").\nconst b = v => v === true || v === 'true';\nconst usinas = $('Lista usinas marcadas').all().map(i => i.json).filter(j => j.nom_usina)\n  .map(j => ({ ...j, geracao_alerta: b(j.geracao_alerta), kmeans_anomalia: b(j.kmeans_anomalia),\n               apoio_ons: j.apoio_ons == null ? null : b(j.apoio_ons) }));\nconst erros = $('Lista erros').all().map(i => i.json).filter(j => j.erro);\n\n// No modo so_conferir nada foi publicado nesta execucao.\nlet publicados = null;\ntry { publicados = $('Registra publicação').first().json.publicados; } catch (e) {}\n\nconst n = v => Number(v ?? 0);\nconst resumo = {\n  conferido_desde_utc: p.inicio,\n  modo: p.so_conferir ? 'só conferência' : 'envio completo',\n  dias: p.so_conferir ? null : p.dias, usina: p.usina || null,\n  publicados,\n  eventos: n(t.eventos), erros: n(t.erros),\n  alertas_geracao: n(t.alertas_geracao), anomalias_kmeans: n(t.anomalias_kmeans),\n};\nresumo.incompleto = publicados != null && resumo.eventos < publicados;\nresumo.tem_erro_ou_alerta = resumo.incompleto || resumo.erros > 0 ||\n                            resumo.alertas_geracao > 0 || resumo.anomalias_kmeans > 0;\nresumo.texto = (publicados != null ? `${resumo.eventos} de ${publicados} eventos publicados chegaram ao BigQuery` :\n                                     `${resumo.eventos} eventos`) +\n  `, ${resumo.erros} erros, ${resumo.alertas_geracao} alertas de geração, ${resumo.anomalias_kmeans} anomalias do K-Means` +\n  (resumo.incompleto ? '. Ainda faltam eventos: aumente espera_s ou rode só conferir' : '');\nresumo.usinas_marcadas = usinas;\nresumo.mensagens_erro = erros;\nreturn [{ json: resumo }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -844,7 +887,18 @@
     }
   ],
   "connections": {
-    "Webhook": {
+    "Executar manualmente": {
+      "main": [
+        [
+          {
+            "node": "Parâmetros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Horário automático": {
       "main": [
         [
           {
@@ -856,6 +910,17 @@
       ]
     },
     "Parâmetros": {
+      "main": [
+        [
+          {
+            "node": "Início da execução",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Início da execução": {
       "main": [
         [
           {

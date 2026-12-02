@@ -7,6 +7,7 @@ A busca dos eventos usa o eventos.sql da entrega3 (modelo_clima), trocando apena
 filtro fixo de 01 a 19/08 pelos parametros @dias e @usina.
 """
 import json
+import os
 import uuid
 from pathlib import Path
 
@@ -21,7 +22,13 @@ VIEW = f"`{PROJETO}.sistema_eletrico_gold.v_alertas_tempo_real`"
 TOPICO = f"projects/{PROJETO}/topics/usina-dia"
 API = "https://api-anomalia-perda-ag2ve5rgla-uc.a.run.app"
 CRED = {"id": "n0jYGSCsa26FBtnX", "name": "GCP n8n PDM"}
-P = "$('Parâmetros').first().json"
+P = "$('Início da execução').first().json"
+
+# Valores do no "Parametros". Na apresentacao, edite-os no n8n antes de executar.
+# Para testes: PDM_PARAMS='{"simular": true}' python montar_workflow.py
+PARAMETROS = {"dias": "2026-08-01", "usina": "", "espera_s": 40,
+              "simular": False, "so_conferir": False, "janela_min": 30}
+PARAMETROS.update(json.loads(os.environ.get("PDM_PARAMS", "{}")))
 
 
 def nid(nome):
@@ -85,37 +92,34 @@ def sql_eventos():
             + sql.replace(fixo, filtro).strip().rstrip(";"))
 
 
-# Le os parametros do corpo (POST JSON) ou da query string, com valores padrao.
-def param(nome, padrao):
-    return f"($json.body?.{nome} ?? $json.query?.{nome} ?? {padrao})"
-
-
-def flag(nome):
-    return f"String({param(nome, 'false')}) === 'true'"
-
-
 nodes = [
-    no("Webhook", "n8n-nodes-base.webhook", 2.1, [0, 400], {
-        "httpMethod": "POST", "path": "pdm-entrega3",
-        "responseMode": "lastNode", "responseData": "firstEntryJson", "options": {}},
-        webhookId=nid("webhook")),
+    no("Executar manualmente", "n8n-nodes-base.manualTrigger", 1, [0, 300], {}),
+
+    # So dispara com o workflow publicado. Para desligar o horario, despublique o workflow.
+    no("Horário automático", "n8n-nodes-base.scheduleTrigger", 1.2, [0, 500], {
+        "rule": {"interval": [{"field": "minutes", "minutesInterval": 30}]}}),
 
     set_node("Parâmetros", [220, 400], [
         # Um ou mais dias, separados por virgula. Ex.: "2026-08-08,2026-08-16".
-        campo("dias", "={{ String(" + param("dia", "'2026-08-01'") + ").replace(/\\s/g, '') }}"),
-        campo("usina", "={{ String(" + param("usina", "''") + ").trim() }}"),
-        campo("espera_s", "={{ Number(" + param("espera_s", "40") + ") }}", "number"),
-        campo("so_conferir", "={{ " + flag("so_conferir") + " }}", "boolean"),
-        campo("simular", "={{ " + flag("simular") + " }}", "boolean"),
-        campo("janela_min", "={{ Number(" + param("janela_min", "30") + ") }}", "number"),
-        # Inicio da janela de conferencia, em UTC. No modo so_conferir, volta janela_min minutos.
-        campo("inicio", "={{ (" + flag("so_conferir")
-              + " ? $now.minus({ minutes: Number(" + param("janela_min", "30") + ") }) : $now)"
-              ".toUTC().toFormat('yyyy-MM-dd HH:mm:ss') }}"),
+        campo("dias", PARAMETROS["dias"]),
+        # id_ons de uma usina (ex.: CJU_BACAN). Vazio = todas.
+        campo("usina", PARAMETROS["usina"]),
+        campo("espera_s", PARAMETROS["espera_s"], "number"),
+        campo("simular", PARAMETROS["simular"], "boolean"),
+        campo("so_conferir", PARAMETROS["so_conferir"], "boolean"),
+        campo("janela_min", PARAMETROS["janela_min"], "number"),
     ]),
 
-    if_node("Só conferir?", [440, 400], "={{ $json.so_conferir }}"),
-    if_node("Só simular?", [660, 520], "={{ $json.simular }}"),
+    set_node("Início da execução", [440, 400], [
+        campo("dias", "={{ String($json.dias).replace(/\\s/g, '') }}"),
+        campo("usina", "={{ String($json.usina ?? '').trim() }}"),
+        # Inicio da janela de conferencia, em UTC. No modo so_conferir, volta janela_min minutos.
+        campo("inicio", "={{ ($json.so_conferir ? $now.minus({ minutes: Number($json.janela_min) }) : $now)"
+              ".toUTC().toFormat('yyyy-MM-dd HH:mm:ss') }}"),
+    ], manter=True),
+
+    if_node("Só conferir?", [660, 400], "={{ $json.so_conferir }}"),
+    if_node("Só simular?", [880, 500], "={{ $json.simular }}"),
 
     # ---------- Verificacoes ----------
     no("Verifica a API", "n8n-nodes-base.httpRequest", 4.2, [880, 640], {
@@ -165,7 +169,7 @@ return [{ json: { ok: api_ok && dataflow_ok, api_ok, dataflow_ok, api_detalhe, d
     code("Converte para base64", [2200, 520], r"""
 // Cada linha do eventos.sql ja e o evento em JSON. O Pub/Sub recebe o texto em base64.
 // Ate 500 mensagens por chamada (o limite do Pub/Sub e 1.000).
-const p = $('Parâmetros').first().json;
+const p = $('Início da execução').first().json;
 const eventos = $input.all().map(i => i.json.evento).filter(Boolean);
 if (eventos.length === 0) return [{ json: { total: 0, dias: p.dias, usina: p.usina } }];
 
@@ -252,7 +256,7 @@ return [{ json: { publicados, total, ok: publicados === total && falhas.length =
              {"inicio": "={{ " + P + ".inicio }}"}),
 
     code("Monta resumo", [4400, 200], r"""
-const p = $('Parâmetros').first().json;
+const p = $('Início da execução').first().json;
 const t = $('Conta eventos').first().json;
 // O BigQuery devolve BOOL como texto ("true"/"false").
 const b = v => v === true || v === 'true';
@@ -300,8 +304,10 @@ return [{ json: resumo }];
 ]
 
 ligacoes = [
-    ("Webhook", "Parâmetros", 0),
-    ("Parâmetros", "Só conferir?", 0),
+    ("Executar manualmente", "Parâmetros", 0),
+    ("Horário automático", "Parâmetros", 0),
+    ("Parâmetros", "Início da execução", 0),
+    ("Início da execução", "Só conferir?", 0),
     ("Só conferir?", "Conta eventos", 0),
     ("Só conferir?", "Só simular?", 1),
     ("Só simular?", "Busca os eventos", 0),
