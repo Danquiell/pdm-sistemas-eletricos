@@ -142,7 +142,7 @@ Quando não dá para avaliar a geração, `geracao.status` informa o motivo: `SE
 | `pipeline/pipeline.py` | Dataflow: Pub/Sub, API e BigQuery |
 | `pipeline/publicar.py` | Envia os eventos ao Pub/Sub |
 | `pipeline/tabela.sql` e `consultas.sql` | Tabela e view da Gold e consultas da apresentação |
-| `n8n/workflow.json` | Fluxo do n8n: verifica a API e o Dataflow, publica os eventos e confere o BigQuery. Veja o [README](n8n/README.md) |
+| `n8n/workflow.json` | Fluxo do n8n: verifica a API e o Dataflow, publica os eventos, confere o BigQuery e avisa no Discord. Veja o [README](n8n/README.md) |
 | `n8n/montar_workflow.py` | Gera o `workflow.json` a partir do `eventos.sql` |
 
 `detector.py`, `contexto.py` e `modelo_anomalia_perda.json` são os arquivos da entrega 2. Eles

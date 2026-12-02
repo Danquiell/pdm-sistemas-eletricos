@@ -884,6 +884,54 @@
       ],
       "id": "582495bb-2bce-5e2d-9585-9c93f29cf598",
       "name": "Fim: tudo normal"
+    },
+    {
+      "parameters": {
+        "jsCode": "const LINK_EXECUCOES = 'https://n8n.srv953873.hstgr.cloud/workflow/pdmEntrega3Kyber01/executions/';\nconst j = $input.first().json;\nconst pct = v => v == null ? '?' : Number(v).toFixed(1).replace('.', ',') + '%';\nconst data = d => d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) : '';\nconst linhas = [`${j.resultado === 'FALHA' ? '🔴 **FALHA**' : '⚠️ **AVISO**'} · Trabalho PDM - Entrega 3`, j.aviso];\n\nconst usinas = j.usinas_marcadas ?? [];\nif (usinas.length) {\n  linhas.push('', '**Usinas marcadas:**');\n  for (const u of usinas.slice(0, 10)) {\n    const partes = [];\n    if (u.geracao_alerta) partes.push(`alerta de geração (real ${pct(u.real_pct)}, modelo ${pct(u.modelo_pct)}` +\n                                       `${u.apoio_ons ? ', com apoio do ONS' : ''})`);\n    if (u.kmeans_anomalia) partes.push('anomalia do K-Means');\n    linhas.push(`• ${u.nom_usina} (${u.id_estado}) ${data(u.dia)}: ${partes.join(' e ')}`);\n  }\n  if (usinas.length > 10) linhas.push(`• e mais ${usinas.length - 10}`);\n}\nconst erros = j.mensagens_erro ?? [];\nif (erros.length) {\n  linhas.push('', '**Erros:**');\n  for (const e of erros.slice(0, 3)) linhas.push('• ' + String(e.erro).slice(0, 200));\n}\nlinhas.push('', 'Execução: ' + LINK_EXECUCOES + $execution.id);\n\nlet mensagem = linhas.join('\\n');\nif (mensagem.length > 1900) mensagem = mensagem.slice(0, 1900) + '\\n…';\nreturn [{ json: { mensagem } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5060,
+        500
+      ],
+      "id": "98dc4270-334d-5214-a453-8e0d8da86812",
+      "name": "Monta mensagem do Discord"
+    },
+    {
+      "parameters": {
+        "authentication": "botToken",
+        "resource": "message",
+        "operation": "send",
+        "guildId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1577779984506814646"
+        },
+        "sendTo": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1577779985068990526"
+        },
+        "content": "={{ $json.mensagem }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        5280,
+        500
+      ],
+      "id": "f81aa7ea-f7a2-5163-bdaa-b792fa8ddfd2",
+      "name": "Envia ao Discord",
+      "credentials": {
+        "discordBotApi": {
+          "id": "yQTkrkYuT6o81nZh",
+          "name": "PDM Trab"
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -1183,6 +1231,61 @@
         [
           {
             "node": "Fim: tudo normal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AVISO: falha nas verificações": {
+      "main": [
+        [
+          {
+            "node": "Monta mensagem do Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AVISO: nenhum evento": {
+      "main": [
+        [
+          {
+            "node": "Monta mensagem do Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AVISO: falha ao publicar": {
+      "main": [
+        [
+          {
+            "node": "Monta mensagem do Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AVISO: erro ou alerta": {
+      "main": [
+        [
+          {
+            "node": "Monta mensagem do Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monta mensagem do Discord": {
+      "main": [
+        [
+          {
+            "node": "Envia ao Discord",
             "type": "main",
             "index": 0
           }

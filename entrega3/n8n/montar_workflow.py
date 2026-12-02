@@ -22,6 +22,12 @@ VIEW = f"`{PROJETO}.sistema_eletrico_gold.v_alertas_tempo_real`"
 TOPICO = f"projects/{PROJETO}/topics/usina-dia"
 API = "https://api-anomalia-perda-ag2ve5rgla-uc.a.run.app"
 CRED = {"id": "n0jYGSCsa26FBtnX", "name": "GCP n8n PDM"}
+# Bot do Discord (credencial "PDM Trab"): servidor "PDM | ONS", canal #reports.
+DISCORD_CRED = {"id": "yQTkrkYuT6o81nZh", "name": "PDM Trab"}
+DISCORD_SERVIDOR = "1577779984506814646"
+DISCORD_CANAL = "1577779985068990526"
+N8N_URL = "https://n8n.srv953873.hstgr.cloud"
+WORKFLOW_ID = "pdmEntrega3Kyber01"
 P = "$('Início da execução').first().json"
 
 # Valores do no "Parametros". Na apresentacao, edite-os no n8n antes de executar.
@@ -301,6 +307,46 @@ return [{ json: resumo }];
         campo("resultado", "OK"),
         campo("aviso", "={{ 'Conferência sem erros nem alertas: ' + $json.texto + '.' }}"),
     ], manter=True),
+
+    # ---------- Aviso no Discord (so FALHA e AVISO; "tudo normal" nao manda mensagem) ----------
+    code("Monta mensagem do Discord", [5060, 500],
+         f"const LINK_EXECUCOES = '{N8N_URL}/workflow/{WORKFLOW_ID}/executions/';" + r"""
+const j = $input.first().json;
+const pct = v => v == null ? '?' : Number(v).toFixed(1).replace('.', ',') + '%';
+const data = d => d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) : '';
+const linhas = [`${j.resultado === 'FALHA' ? '🔴 **FALHA**' : '⚠️ **AVISO**'} · Trabalho PDM - Entrega 3`, j.aviso];
+
+const usinas = j.usinas_marcadas ?? [];
+if (usinas.length) {
+  linhas.push('', '**Usinas marcadas:**');
+  for (const u of usinas.slice(0, 10)) {
+    const partes = [];
+    if (u.geracao_alerta) partes.push(`alerta de geração (real ${pct(u.real_pct)}, modelo ${pct(u.modelo_pct)}` +
+                                       `${u.apoio_ons ? ', com apoio do ONS' : ''})`);
+    if (u.kmeans_anomalia) partes.push('anomalia do K-Means');
+    linhas.push(`• ${u.nom_usina} (${u.id_estado}) ${data(u.dia)}: ${partes.join(' e ')}`);
+  }
+  if (usinas.length > 10) linhas.push(`• e mais ${usinas.length - 10}`);
+}
+const erros = j.mensagens_erro ?? [];
+if (erros.length) {
+  linhas.push('', '**Erros:**');
+  for (const e of erros.slice(0, 3)) linhas.push('• ' + String(e.erro).slice(0, 200));
+}
+linhas.push('', 'Execução: ' + LINK_EXECUCOES + $execution.id);
+
+let mensagem = linhas.join('\n');
+if (mensagem.length > 1900) mensagem = mensagem.slice(0, 1900) + '\n…';
+return [{ json: { mensagem } }];
+"""),
+
+    no("Envia ao Discord", "n8n-nodes-base.discord", 2, [5280, 500], {
+        "authentication": "botToken", "resource": "message", "operation": "send",
+        "guildId": {"__rl": True, "mode": "id", "value": DISCORD_SERVIDOR},
+        "sendTo": "channel",
+        "channelId": {"__rl": True, "mode": "id", "value": DISCORD_CANAL},
+        "content": "={{ $json.mensagem }}", "options": {}},
+        credentials={"discordBotApi": DISCORD_CRED}, onError="continueRegularOutput"),
 ]
 
 ligacoes = [
@@ -334,6 +380,11 @@ ligacoes = [
     ("Monta resumo", "Erro ou alerta?", 0),
     ("Erro ou alerta?", "AVISO: erro ou alerta", 0),
     ("Erro ou alerta?", "Fim: tudo normal", 1),
+    ("AVISO: falha nas verificações", "Monta mensagem do Discord", 0),
+    ("AVISO: nenhum evento", "Monta mensagem do Discord", 0),
+    ("AVISO: falha ao publicar", "Monta mensagem do Discord", 0),
+    ("AVISO: erro ou alerta", "Monta mensagem do Discord", 0),
+    ("Monta mensagem do Discord", "Envia ao Discord", 0),
 ]
 
 nomes = {n["name"] for n in nodes}
@@ -346,7 +397,7 @@ for origem, destino, saida in ligacoes:
     main[saida].append({"node": destino, "type": "main", "index": 0})
 
 workflow = {
-    "id": "pdmEntrega3Kyber01",
+    "id": WORKFLOW_ID,
     "name": "Trabalho PDM - Entrega 3",
     "nodes": nodes,
     "connections": connections,

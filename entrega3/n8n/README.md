@@ -1,7 +1,7 @@
 # n8n: envio, verificações e avisos
 
 O fluxo `Trabalho PDM - Entrega 3` faz pelo n8n o que os scripts `4_publicar_eventos.sh` e
-`5_verificar.sh` e as consultas do BigQuery fazem à mão. O fluxo está em `workflow.json`. Ele foi
+`5_verificar.sh` e as consultas do BigQuery fazem à mão, e avisa no Discord. O fluxo está em `workflow.json`. Ele foi
 gerado pelo `montar_workflow.py`, que lê o `../modelo_clima/eventos.sql`.
 
 | Etapa | Nó | O que faz |
@@ -15,8 +15,12 @@ gerado pelo `montar_workflow.py`, que lê o `../modelo_clima/eventos.sql`.
 | 7 | Publica no Pub/Sub | Um `POST` em `topics/usina-dia:publish`, com até 500 mensagens por chamada |
 | 8 | Espera e conferência | Conta eventos, erros e alertas desde o início da execução |
 | 9 | Erro ou alerta? | `AVISO: erro ou alerta`, com as usinas marcadas, ou `Fim: tudo normal` |
+| 10 | Envia ao Discord | Manda cada `FALHA` ou `AVISO` para o canal `#reports` do servidor `PDM \| ONS` |
 
-O aviso aparece no último nó da execução, dentro do n8n. Ainda não há canal externo.
+O resultado também fica no nó de aviso, dentro do n8n. A mensagem do Discord traz o aviso, até 10
+usinas marcadas, até 3 erros e o link da execução. Quando a conferência não encontra nada,
+nenhuma mensagem é enviada. Se o Discord falhar, a execução continua e o erro aparece no nó
+**Envia ao Discord**.
 
 ## Como executar
 
@@ -50,6 +54,8 @@ Os testes foram feitos com o Dataflow em Running, depois do `PRONTO` do `aquecer
 | 01/08 inteiro, espera de 40 s | 49 s | 234 de 234 chegaram, 0 erros, 5 alertas de geração e 12 anomalias do K-Means. Só a Canudos I tem apoio do ONS |
 | Dataflow desligado | 3 a 20 s | `FALHA`: eventos não publicados |
 | `simular` para 01/08 | 3 s | 234 eventos. Iguais ao `eventos.jsonl`, com diferença até 10⁻⁹ |
+| Dataflow desligado, com o Discord | - | Mensagem `FALHA` recebida no `#reports` |
+| `so_conferir` das últimas 24 h, com o Discord | - | Mensagem `AVISO` recebida no `#reports`: 237 eventos, 6 alertas de geração e 12 anomalias |
 
 Os resultados são os mesmos dos Blocos 2 e 3 do roteiro. Os eventos que o n8n envia também entram na
 consulta 3, que conta os últimos 30 minutos.
@@ -61,8 +67,11 @@ consulta 3, que conta os últimos 30 minutos.
 2. No n8n, crie uma credencial do tipo **Google Service Account API**. Preencha o email e a chave
    privada, ligue **Set up for use in HTTP Request node** e use o scope
    `https://www.googleapis.com/auth/cloud-platform`. A chave não vai para o GitHub.
-3. Importe o `workflow.json` e escolha essa credencial nos nós HTTP e BigQuery. O workflow e a
-   credencial precisam estar no mesmo projeto do n8n.
+3. Crie um bot no Discord Developer Portal, adicione o bot ao servidor e dê a ele permissão para
+   ver o canal e enviar mensagens. No n8n, crie uma credencial **Discord Bot API** com o token.
+4. Importe o `workflow.json` e escolha as credenciais nos nós HTTP, BigQuery e Discord. Em outro
+   servidor do Discord, troque `DISCORD_SERVIDOR` e `DISCORD_CANAL` no `montar_workflow.py` e gere
+   o workflow de novo. O workflow e as credenciais precisam estar no mesmo projeto do n8n.
 
 Para gerar o `workflow.json` de novo depois de mudar o `eventos.sql`:
 
