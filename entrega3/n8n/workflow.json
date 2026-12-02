@@ -1,0 +1,1134 @@
+{
+  "id": "pdmEntrega3Kyber01",
+  "name": "Trabalho PDM - Entrega 3",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pdm-entrega3",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        400
+      ],
+      "id": "d1d1cdf2-1f43-5634-bbe4-260ca34d2858",
+      "name": "Webhook",
+      "webhookId": "66ddc75b-47e6-5ac2-8422-de77c4058f9e"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "19a36ff0-2770-570b-95d8-e5d12fde6711",
+              "name": "dias",
+              "value": "={{ String(($json.body?.dia ?? $json.query?.dia ?? '2026-08-01')).replace(/\\s/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "cc547fbe-4e46-5b30-b95c-e8a554493360",
+              "name": "usina",
+              "value": "={{ String(($json.body?.usina ?? $json.query?.usina ?? '')).trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "19e6463d-03e8-5a6d-b01c-5de64dd5bb46",
+              "name": "espera_s",
+              "value": "={{ Number(($json.body?.espera_s ?? $json.query?.espera_s ?? 40)) }}",
+              "type": "number"
+            },
+            {
+              "id": "2df8b250-843c-505c-a9cc-2ede6556e317",
+              "name": "so_conferir",
+              "value": "={{ String(($json.body?.so_conferir ?? $json.query?.so_conferir ?? false)) === 'true' }}",
+              "type": "boolean"
+            },
+            {
+              "id": "511acb1f-c336-5a97-865b-b80eef82951f",
+              "name": "simular",
+              "value": "={{ String(($json.body?.simular ?? $json.query?.simular ?? false)) === 'true' }}",
+              "type": "boolean"
+            },
+            {
+              "id": "8a1ecadc-ce60-5569-8adf-4fb9655a471e",
+              "name": "janela_min",
+              "value": "={{ Number(($json.body?.janela_min ?? $json.query?.janela_min ?? 30)) }}",
+              "type": "number"
+            },
+            {
+              "id": "61fbc848-e00a-51dc-91de-0222e447a44a",
+              "name": "inicio",
+              "value": "={{ (String(($json.body?.so_conferir ?? $json.query?.so_conferir ?? false)) === 'true' ? $now.minus({ minutes: Number(($json.body?.janela_min ?? $json.query?.janela_min ?? 30)) }) : $now).toUTC().toFormat('yyyy-MM-dd HH:mm:ss') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        400
+      ],
+      "id": "faba24ad-965b-585c-a3c2-f65d69e4dce9",
+      "name": "Parâmetros"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8cdbdc9b-cf0e-5ecf-935f-9894537dc927",
+              "leftValue": "={{ $json.so_conferir }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        400
+      ],
+      "id": "6069de06-f15e-5021-9e2c-189910ddb109",
+      "name": "Só conferir?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "518f8eee-4eaf-575b-af61-4f119e1f0697",
+              "leftValue": "={{ $json.simular }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        520
+      ],
+      "id": "05710edf-0fd8-5a8a-aed1-b223da6b388d",
+      "name": "Só simular?"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api-anomalia-perda-ag2ve5rgla-uc.a.run.app/health",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        640
+      ],
+      "id": "fb3a2b2d-2c13-54ae-a203-cf1ce1424420",
+      "name": "Verifica a API",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://dataflow.googleapis.com/v1b3/projects/pdm-sistema-eletrico-2026/locations/us-central1/jobs?filter=ACTIVE",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleApi",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        640
+      ],
+      "id": "14127f3d-9a27-5aa7-bd75-a37d2c662df0",
+      "name": "Verifica o Dataflow",
+      "credentials": {
+        "googleApi": {
+          "id": "n0jYGSCsa26FBtnX",
+          "name": "GCP n8n PDM"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const api = $('Verifica a API').first().json;\nconst df = $('Verifica o Dataflow').first().json;\n\nconst api_ok = api.statusCode === 200 && api.body?.status === 'ok';\nconst api_detalhe = api_ok ? 'API respondeu 200'\n  : `API falhou: ${api.statusCode ?? ''} ${api.error?.message ?? JSON.stringify(api.body ?? '').slice(0, 120)}`;\n\n// Sem job ativo, o Dataflow devolve {} (sem a lista \"jobs\").\nconst jobs = (df.statusCode === 200 && df.body?.jobs) || [];\nconst job = jobs.find(j => j.name === 'alertas-usinas');\nconst dataflow_ok = !!job && job.currentState === 'JOB_STATE_RUNNING';\nlet dataflow_detalhe;\nif (df.statusCode !== 200) dataflow_detalhe = `Consulta ao Dataflow falhou: ${df.statusCode ?? ''} ${df.error?.message ?? ''}`;\nelse if (!job) dataflow_detalhe = 'Nenhum job alertas-usinas ativo (Dataflow desligado)';\nelse dataflow_detalhe = `Job alertas-usinas em ${job.currentState}`;\n\nreturn [{ json: { ok: api_ok && dataflow_ok, api_ok, dataflow_ok, api_detalhe, dataflow_detalhe,\n                  job_id: job?.id ?? null } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        640
+      ],
+      "id": "5d51845c-efcb-5c5a-bc42-681c0a2200c3",
+      "name": "Avalia verificações"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "dbc38a38-a27a-5c8a-b901-c4b5c79e7803",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        640
+      ],
+      "id": "94a6dc5e-30c0-50b7-8071-87f78b01b7db",
+      "name": "API e Dataflow ok?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bc826a23-f730-58a3-9a17-c90769bc3f99",
+              "name": "resultado",
+              "value": "FALHA",
+              "type": "string"
+            },
+            {
+              "id": "09dc2db2-8461-548f-af7d-4ccec7a8f48f",
+              "name": "aviso",
+              "value": "={{ 'Eventos NÃO publicados. ' + $json.api_detalhe + '. ' + $json.dataflow_detalhe + '.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1760,
+        780
+      ],
+      "id": "c5b388d0-e830-53ad-a290-d7dbdeba2a10",
+      "name": "AVISO: falha nas verificações"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "projectId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pdm-sistema-eletrico-2026"
+        },
+        "sqlQuery": "-- eventos.sql da entrega3 (modelo_clima), com o filtro de datas trocado por @dias e @usina.\n-- Gera os eventos da demonstração: energia e clima de cada usina, de 01 a 19/08/2026.\n-- Só lê as tabelas. Cada linha do resultado é um evento em JSON, no formato que a API recebe.\n-- O clima é a média das 8 estações mais próximas com pelo menos 80% das leituras do dia.\n-- Quanto mais perto a estação, maior o peso (1 / distância²).\nCREATE TEMP AGGREGATE FUNCTION media(valor FLOAT64, peso FLOAT64) AS (\n  SUM(valor * peso) / SUM(IF(valor IS NULL, NULL, peso))\n);\n\nWITH horario AS (\n  SELECT codigo_estacao, DATE(instante_utc, 'America/Sao_Paulo') AS dia,\n         CBRT(AVG(POW(vento_velocidade_ms, 3))) AS vento_cubico,\n         MAX(vento_velocidade_ms) AS vento_max,\n         AVG(IF(EXTRACT(HOUR FROM DATETIME(instante_utc, 'America/Sao_Paulo')) BETWEEN 8 AND 16,\n                vento_velocidade_ms, NULL)) AS vento_8h_16h,\n         MAX(temperatura_c) AS temperatura_max\n  FROM `pdm-sistema-eletrico-2026.sistema_eletrico_gold.v_inmet_stream_horario`\n  WHERE replay_run_id = 'brasil_202608_v1'\n  GROUP BY codigo_estacao, dia\n),\nestacoes AS (\n  SELECT d.*, h.* EXCEPT (codigo_estacao, dia), ST_GEOGPOINT(e.longitude, e.latitude) AS ponto\n  FROM `pdm-sistema-eletrico-2026.sistema_eletrico_gold.v_inmet_stream_diario` d\n  JOIN horario h USING (codigo_estacao, dia)\n  JOIN `pdm-sistema-eletrico-2026.sistema_eletrico_silver.dim_estacao_inmet_v2` e\n    USING (codigo_estacao)\n  WHERE d.replay_run_id = 'brasil_202608_v1'\n),\nusinas AS (\n  SELECT g.*, ST_GEOGPOINT(l.longitude, l.latitude) AS ponto\n  FROM `pdm-sistema-eletrico-2026.sistema_eletrico_gold.perda_diaria_usina` g\n  JOIN `pdm-sistema-eletrico-2026.sistema_eletrico_silver.dim_localizacao_usina_inmet_v2` l\n    ON l.id_ons = g.id_ons AND g.dia BETWEEN l.inicio AND l.fim\n  WHERE g.dia IN UNNEST(ARRAY(SELECT DATE(TRIM(d)) FROM UNNEST(SPLIT(@dias, ',')) AS d))\n    AND (@usina = '' OR g.id_ons = @usina)\n),\nproximas AS (\n  SELECT u.id_ons, u.dia, e.* EXCEPT (dia, ponto),\n         1 / POW(GREATEST(ST_DISTANCE(u.ponto, e.ponto) / 1000, 1), 2) AS peso\n  FROM usinas u\n  JOIN estacoes e ON e.dia = u.dia\n  WHERE IF(u.tipo_usina = 'EOLIELETRICA',\n           e.fracao_validas_vento >= 0.8,\n           e.fracao_validas_radiacao_08_16 >= 0.8 AND e.fracao_validas_temperatura >= 0.8)\n  QUALIFY ROW_NUMBER() OVER (PARTITION BY u.id_ons, u.dia\n                             ORDER BY ST_DISTANCE(u.ponto, e.ponto), e.codigo_estacao) <= 8\n),\nclima AS (\n  SELECT id_ons, dia, STRUCT(\n    media(temperatura_media_c, peso) AS temperatura_c,\n    media(vento_medio_ms, peso) AS vento_ms,\n    media(radiacao_soma_observada_kj_m2, peso) AS radiacao_kj_m2,\n    media(precipitacao_soma_observada_mm, peso) AS chuva_mm,\n    media(vento_cubico, peso) AS vento_cubico_ms,\n    media(vento_max, peso) AS vento_max_ms,\n    media(vento_8h_16h, peso) AS vento_8h_16h_ms,\n    media(temperatura_max, peso) AS temperatura_max_c\n  ) AS medidas\n  FROM proximas\n  GROUP BY id_ons, dia\n)\nSELECT TO_JSON_STRING(STRUCT(\n  u.id_ons, u.dia,\n  STRUCT(u.tipo_usina, u.mwh_gerado, u.mwh_perdido, u.pct_perda, u.pct_horas_restricao,\n         u.fator_capacidade, u.mw_disponibilidade_media) AS features,\n  c.medidas AS clima\n)) AS evento\nFROM usinas u\nLEFT JOIN clima c USING (id_ons, dia)\nORDER BY u.id_ons, u.dia",
+        "options": {
+          "location": "US",
+          "returnAsNumbers": true,
+          "timeoutMs": 120000,
+          "queryParameters": {
+            "namedParameters": [
+              {
+                "name": "dias",
+                "value": "={{ $('Parâmetros').first().json.dias }}"
+              },
+              {
+                "name": "usina",
+                "value": "={{ $('Parâmetros').first().json.usina }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleBigQuery",
+      "typeVersion": 2.1,
+      "position": [
+        1980,
+        520
+      ],
+      "id": "dfbf8c19-21d6-5e30-9e11-841f9d87baea",
+      "name": "Busca os eventos",
+      "credentials": {
+        "googleApi": {
+          "id": "n0jYGSCsa26FBtnX",
+          "name": "GCP n8n PDM"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Cada linha do eventos.sql ja e o evento em JSON. O Pub/Sub recebe o texto em base64.\n// Ate 500 mensagens por chamada (o limite do Pub/Sub e 1.000).\nconst p = $('Parâmetros').first().json;\nconst eventos = $input.all().map(i => i.json.evento).filter(Boolean);\nif (eventos.length === 0) return [{ json: { total: 0, dias: p.dias, usina: p.usina } }];\n\nconst LOTE = 500;\nconst saida = [];\nfor (let i = 0; i < eventos.length; i += LOTE) {\n  const parte = eventos.slice(i, i + LOTE);\n  saida.push({ json: {\n    total: eventos.length, lote: saida.length + 1, mensagens_no_lote: parte.length,\n    corpo: { messages: parte.map(e => ({ data: Buffer.from(e, 'utf8').toString('base64') })) },\n  } });\n}\nif (p.simular) saida[0].json.eventos = eventos;\nreturn saida;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        520
+      ],
+      "id": "95ca2db1-1ac0-55bb-8ad5-4c7c3a3abbe2",
+      "name": "Converte para base64"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "dabb178d-319b-5d3d-99e8-4b286933b69b",
+              "leftValue": "={{ $json.total > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2420,
+        520
+      ],
+      "id": "07f6906a-d1bf-539b-8212-97816243b535",
+      "name": "Há eventos?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bc826a23-f730-58a3-9a17-c90769bc3f99",
+              "name": "resultado",
+              "value": "FALHA",
+              "type": "string"
+            },
+            {
+              "id": "09dc2db2-8461-548f-af7d-4ccec7a8f48f",
+              "name": "aviso",
+              "value": "={{ 'Nenhum evento encontrado para dia=' + $json.dias + (($json.usina) ? ' e usina=' + $json.usina : '') + '. Nada foi publicado.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2640,
+        680
+      ],
+      "id": "4a6b3748-683b-55bd-aa2e-982829bf8db5",
+      "name": "AVISO: nenhum evento"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "28b1f31f-f988-52f0-ad18-8c9a53339cd2",
+              "leftValue": "={{ $('Parâmetros').first().json.simular }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        440
+      ],
+      "id": "d1d2b77c-bf32-5cbc-9871-d035386a1153",
+      "name": "Simulação?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bc826a23-f730-58a3-9a17-c90769bc3f99",
+              "name": "resultado",
+              "value": "SIMULACAO",
+              "type": "string"
+            },
+            {
+              "id": "09dc2db2-8461-548f-af7d-4ccec7a8f48f",
+              "name": "aviso",
+              "value": "={{ 'Simulação: ' + $json.total + ' eventos prontos para o Pub/Sub. Nada foi publicado.' }}",
+              "type": "string"
+            },
+            {
+              "id": "f26cdf89-6067-5722-a257-bc1066e2d83b",
+              "name": "total",
+              "value": "={{ $json.total }}",
+              "type": "number"
+            },
+            {
+              "id": "0c2d157f-1ddb-56e8-81ed-4c3bad6adb31",
+              "name": "eventos",
+              "value": "={{ $json.eventos }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2860,
+        300
+      ],
+      "id": "0ccc33e4-9d30-5f0d-be68-01d2b669a4cc",
+      "name": "Fim: simulação (nada publicado)",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://pubsub.googleapis.com/v1/projects/pdm-sistema-eletrico-2026/topics/usina-dia:publish",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.corpo) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        520
+      ],
+      "id": "21cff15e-86ae-5e71-a1e8-e238c075da05",
+      "name": "Publica no Pub/Sub",
+      "credentials": {
+        "googleApi": {
+          "id": "n0jYGSCsa26FBtnX",
+          "name": "GCP n8n PDM"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const respostas = $input.all().map(i => i.json);\nconst publicados = respostas.reduce((s, r) => s + (r.body?.messageIds?.length ?? 0), 0);\nconst falhas = respostas.filter(r => r.statusCode !== 200)\n  .map(r => `${r.statusCode ?? ''} ${r.error?.message ?? JSON.stringify(r.body ?? '').slice(0, 200)}`);\nconst total = $('Converte para base64').first().json.total;\nreturn [{ json: { publicados, total, ok: publicados === total && falhas.length === 0, falhas } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        520
+      ],
+      "id": "d730f5f9-188e-584c-9d6b-a0eb0cff84e1",
+      "name": "Registra publicação"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2177c90-821c-52b1-a3f6-4f1488d506b8",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3300,
+        520
+      ],
+      "id": "77628883-9010-585f-bc82-2b7bf0296028",
+      "name": "Publicou tudo?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bc826a23-f730-58a3-9a17-c90769bc3f99",
+              "name": "resultado",
+              "value": "FALHA",
+              "type": "string"
+            },
+            {
+              "id": "09dc2db2-8461-548f-af7d-4ccec7a8f48f",
+              "name": "aviso",
+              "value": "={{ 'Pub/Sub aceitou ' + $json.publicados + ' de ' + $json.total + ' eventos. Erros: ' + $json.falhas.join(' | ') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3520,
+        680
+      ],
+      "id": "a4ecabf7-0f44-582e-83e2-337e8d7357b6",
+      "name": "AVISO: falha ao publicar"
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $('Parâmetros').first().json.espera_s }}",
+        "unit": "seconds"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3520,
+        440
+      ],
+      "id": "e497b04c-c9ce-53ff-a504-788f84b3a07d",
+      "name": "Espera o processamento",
+      "webhookId": "e6a871aa-9dd2-5c1d-ae16-0aefd85158e9"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "projectId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pdm-sistema-eletrico-2026"
+        },
+        "sqlQuery": "SELECT COUNT(*) AS eventos, COUNTIF(erro IS NOT NULL) AS erros,\n       COUNTIF(geracao_alerta) AS alertas_geracao,\n       COUNTIF(kmeans_anomalia) AS anomalias_kmeans\nFROM `pdm-sistema-eletrico-2026.sistema_eletrico_gold.alertas_tempo_real`\nWHERE processado_em >= TIMESTAMP(@inicio)",
+        "options": {
+          "location": "US",
+          "returnAsNumbers": true,
+          "timeoutMs": 60000,
+          "queryParameters": {
+            "namedParameters": [
+              {
+                "name": "inicio",
+                "value": "={{ $('Parâmetros').first().json.inicio }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleBigQuery",
+      "typeVersion": 2.1,
+      "position": [
+        3740,
+        200
+      ],
+      "id": "b10b9444-5a1b-5ce3-82fd-405545d010be",
+      "name": "Conta eventos",
+      "credentials": {
+        "googleApi": {
+          "id": "n0jYGSCsa26FBtnX",
+          "name": "GCP n8n PDM"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "projectId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pdm-sistema-eletrico-2026"
+        },
+        "sqlQuery": "SELECT nom_usina, id_estado, CAST(dia AS STRING) AS dia, geracao_alerta, kmeans_anomalia,\n       IF(geracao_alerta, apoio_ons, NULL) AS apoio_ons,\n       aproveitamento_real_pct AS real_pct, aproveitamento_esperado_pct AS modelo_pct\nFROM `pdm-sistema-eletrico-2026.sistema_eletrico_gold.v_alertas_tempo_real`\nWHERE processado_em >= TIMESTAMP(@inicio) AND (geracao_alerta OR kmeans_anomalia)\nORDER BY geracao_alerta DESC, apoio_ons DESC\nLIMIT 50",
+        "options": {
+          "location": "US",
+          "returnAsNumbers": true,
+          "timeoutMs": 60000,
+          "queryParameters": {
+            "namedParameters": [
+              {
+                "name": "inicio",
+                "value": "={{ $('Parâmetros').first().json.inicio }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleBigQuery",
+      "typeVersion": 2.1,
+      "position": [
+        3960,
+        200
+      ],
+      "id": "cbed40e5-b442-5cf7-b232-b36dcdd12687",
+      "name": "Lista usinas marcadas",
+      "credentials": {
+        "googleApi": {
+          "id": "n0jYGSCsa26FBtnX",
+          "name": "GCP n8n PDM"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "projectId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "pdm-sistema-eletrico-2026"
+        },
+        "sqlQuery": "SELECT SUBSTR(evento, 1, 200) AS evento, erro,\n       CAST(DATETIME(processado_em, 'America/Sao_Paulo') AS STRING) AS processado_em\nFROM `pdm-sistema-eletrico-2026.sistema_eletrico_gold.alertas_tempo_real`\nWHERE erro IS NOT NULL AND processado_em >= TIMESTAMP(@inicio)\nORDER BY processado_em DESC\nLIMIT 10",
+        "options": {
+          "location": "US",
+          "returnAsNumbers": true,
+          "timeoutMs": 60000,
+          "queryParameters": {
+            "namedParameters": [
+              {
+                "name": "inicio",
+                "value": "={{ $('Parâmetros').first().json.inicio }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleBigQuery",
+      "typeVersion": 2.1,
+      "position": [
+        4180,
+        200
+      ],
+      "id": "0e0c4ee4-c85b-512f-b6a2-7e73a809af29",
+      "name": "Lista erros",
+      "credentials": {
+        "googleApi": {
+          "id": "n0jYGSCsa26FBtnX",
+          "name": "GCP n8n PDM"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Parâmetros').first().json;\nconst t = $('Conta eventos').first().json;\n// O BigQuery devolve BOOL como texto (\"true\"/\"false\").\nconst b = v => v === true || v === 'true';\nconst usinas = $('Lista usinas marcadas').all().map(i => i.json).filter(j => j.nom_usina)\n  .map(j => ({ ...j, geracao_alerta: b(j.geracao_alerta), kmeans_anomalia: b(j.kmeans_anomalia),\n               apoio_ons: j.apoio_ons == null ? null : b(j.apoio_ons) }));\nconst erros = $('Lista erros').all().map(i => i.json).filter(j => j.erro);\n\n// No modo so_conferir nada foi publicado nesta execucao.\nlet publicados = null;\ntry { publicados = $('Registra publicação').first().json.publicados; } catch (e) {}\n\nconst n = v => Number(v ?? 0);\nconst resumo = {\n  conferido_desde_utc: p.inicio,\n  modo: p.so_conferir ? 'só conferência' : 'envio completo',\n  dias: p.so_conferir ? null : p.dias, usina: p.usina || null,\n  publicados,\n  eventos: n(t.eventos), erros: n(t.erros),\n  alertas_geracao: n(t.alertas_geracao), anomalias_kmeans: n(t.anomalias_kmeans),\n};\nresumo.incompleto = publicados != null && resumo.eventos < publicados;\nresumo.tem_erro_ou_alerta = resumo.incompleto || resumo.erros > 0 ||\n                            resumo.alertas_geracao > 0 || resumo.anomalias_kmeans > 0;\nresumo.texto = (publicados != null ? `${resumo.eventos} de ${publicados} eventos publicados chegaram ao BigQuery` :\n                                     `${resumo.eventos} eventos`) +\n  `, ${resumo.erros} erros, ${resumo.alertas_geracao} alertas de geração, ${resumo.anomalias_kmeans} anomalias do K-Means` +\n  (resumo.incompleto ? '. Ainda faltam eventos: aumente espera_s ou rode só conferir' : '');\nresumo.usinas_marcadas = usinas;\nresumo.mensagens_erro = erros;\nreturn [{ json: resumo }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4400,
+        200
+      ],
+      "id": "b138ae0a-e5fe-598b-a725-d639a4dd02ef",
+      "name": "Monta resumo"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "26075c5a-5fc2-5502-8021-8f9679f6048e",
+              "leftValue": "={{ $json.tem_erro_ou_alerta }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4620,
+        200
+      ],
+      "id": "51eff572-974e-58ff-8930-df9d9b5f3c4c",
+      "name": "Erro ou alerta?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bc826a23-f730-58a3-9a17-c90769bc3f99",
+              "name": "resultado",
+              "value": "AVISO",
+              "type": "string"
+            },
+            {
+              "id": "09dc2db2-8461-548f-af7d-4ccec7a8f48f",
+              "name": "aviso",
+              "value": "={{ 'Conferência: ' + $json.texto + '. Veja usinas_marcadas e mensagens_erro.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4840,
+        100
+      ],
+      "id": "e7601b3b-341f-5417-a611-20dccb278c9a",
+      "name": "AVISO: erro ou alerta"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bc826a23-f730-58a3-9a17-c90769bc3f99",
+              "name": "resultado",
+              "value": "OK",
+              "type": "string"
+            },
+            {
+              "id": "09dc2db2-8461-548f-af7d-4ccec7a8f48f",
+              "name": "aviso",
+              "value": "={{ 'Conferência sem erros nem alertas: ' + $json.texto + '.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4840,
+        300
+      ],
+      "id": "582495bb-2bce-5e2d-9585-9c93f29cf598",
+      "name": "Fim: tudo normal"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Parâmetros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parâmetros": {
+      "main": [
+        [
+          {
+            "node": "Só conferir?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Só conferir?": {
+      "main": [
+        [
+          {
+            "node": "Conta eventos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Só simular?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Só simular?": {
+      "main": [
+        [
+          {
+            "node": "Busca os eventos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verifica a API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica a API": {
+      "main": [
+        [
+          {
+            "node": "Verifica o Dataflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica o Dataflow": {
+      "main": [
+        [
+          {
+            "node": "Avalia verificações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avalia verificações": {
+      "main": [
+        [
+          {
+            "node": "API e Dataflow ok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API e Dataflow ok?": {
+      "main": [
+        [
+          {
+            "node": "Busca os eventos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AVISO: falha nas verificações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busca os eventos": {
+      "main": [
+        [
+          {
+            "node": "Converte para base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Converte para base64": {
+      "main": [
+        [
+          {
+            "node": "Há eventos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Há eventos?": {
+      "main": [
+        [
+          {
+            "node": "Simulação?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AVISO: nenhum evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simulação?": {
+      "main": [
+        [
+          {
+            "node": "Fim: simulação (nada publicado)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Publica no Pub/Sub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publica no Pub/Sub": {
+      "main": [
+        [
+          {
+            "node": "Registra publicação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registra publicação": {
+      "main": [
+        [
+          {
+            "node": "Publicou tudo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publicou tudo?": {
+      "main": [
+        [
+          {
+            "node": "Espera o processamento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AVISO: falha ao publicar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Espera o processamento": {
+      "main": [
+        [
+          {
+            "node": "Conta eventos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conta eventos": {
+      "main": [
+        [
+          {
+            "node": "Lista usinas marcadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lista usinas marcadas": {
+      "main": [
+        [
+          {
+            "node": "Lista erros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lista erros": {
+      "main": [
+        [
+          {
+            "node": "Monta resumo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monta resumo": {
+      "main": [
+        [
+          {
+            "node": "Erro ou alerta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Erro ou alerta?": {
+      "main": [
+        [
+          {
+            "node": "AVISO: erro ou alerta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fim: tudo normal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "active": false,
+  "pinData": {}
+}
