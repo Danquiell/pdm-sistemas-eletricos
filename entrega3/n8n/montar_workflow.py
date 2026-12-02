@@ -287,9 +287,11 @@ const resumo = {
 resumo.incompleto = publicados != null && resumo.eventos < publicados;
 resumo.tem_erro_ou_alerta = resumo.incompleto || resumo.erros > 0 ||
                             resumo.alertas_geracao > 0 || resumo.anomalias_kmeans > 0;
+const qtd = (v, um, varios) => `${v} ${v === 1 ? um : varios}`;
 resumo.texto = (publicados != null ? `${resumo.eventos} de ${publicados} eventos publicados chegaram ao BigQuery` :
-                                     `${resumo.eventos} eventos`) +
-  `, ${resumo.erros} erros, ${resumo.alertas_geracao} alertas de geração, ${resumo.anomalias_kmeans} anomalias do K-Means` +
+                                     qtd(resumo.eventos, 'evento', 'eventos')) +
+  `, ${qtd(resumo.erros, 'erro', 'erros')}, ${qtd(resumo.alertas_geracao, 'alerta', 'alertas')} de geração, ` +
+  `${qtd(resumo.anomalias_kmeans, 'anomalia', 'anomalias')} do K-Means` +
   (resumo.incompleto ? '. Ainda faltam eventos: aumente espera_s ou rode só conferir' : '');
 resumo.usinas_marcadas = usinas;
 resumo.mensagens_erro = erros;
@@ -312,21 +314,39 @@ return [{ json: resumo }];
     code("Monta mensagem do Discord", [5060, 500],
          f"const LINK_EXECUCOES = '{N8N_URL}/workflow/{WORKFLOW_ID}/executions/';" + r"""
 const j = $input.first().json;
+const p = $('Início da execução').first().json;
 const pct = v => v == null ? '?' : Number(v).toFixed(1).replace('.', ',') + '%';
 const data = d => d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) : '';
-const linhas = [`${j.resultado === 'FALHA' ? '🔴 **FALHA**' : '⚠️ **AVISO**'} · Trabalho PDM - Entrega 3`, j.aviso];
+
+// O que esta execucao fez: envio de quais dias e usinas, ou so conferencia.
+const min = Number(p.janela_min);
+const janela = min % 60 === 0 ? `${min / 60} h` : `${min} min`;
+const escopo = p.so_conferir ? `Só conferência das últimas ${janela}, sem envio`
+  : `${p.simular ? 'Simulação' : 'Envio'} de ${String(p.dias).split(',').map(data).join(', ').replace(/, ([^,]*)$/, ' e $1')}, ` +
+    (p.usina ? `usina ${p.usina}` : 'todas as usinas');
+
+const linhas = [`${j.resultado === 'FALHA' ? '🔴 **FALHA**' : '⚠️ **AVISO**'} · Trabalho PDM - Entrega 3`, escopo, ''];
+// No AVISO, o texto da conferencia; na FALHA, o motivo.
+linhas.push(j.resultado === 'AVISO' ? j.texto.charAt(0).toUpperCase() + j.texto.slice(1) + '.' : j.aviso);
 
 const usinas = j.usinas_marcadas ?? [];
-if (usinas.length) {
-  linhas.push('', '**Usinas marcadas:**');
-  for (const u of usinas.slice(0, 10)) {
-    const partes = [];
-    if (u.geracao_alerta) partes.push(`alerta de geração (real ${pct(u.real_pct)}, modelo ${pct(u.modelo_pct)}` +
-                                       `${u.apoio_ons ? ', com apoio do ONS' : ''})`);
-    if (u.kmeans_anomalia) partes.push('anomalia do K-Means');
-    linhas.push(`• ${u.nom_usina} (${u.id_estado}) ${data(u.dia)}: ${partes.join(' e ')}`);
+const alertas = usinas.filter(u => u.geracao_alerta);
+if (alertas.length) {
+  linhas.push('', `**Alertas de geração (${j.alertas_geracao}):**`);
+  for (const u of alertas.slice(0, 12)) {
+    linhas.push(`• ${u.nom_usina} (${u.id_estado}) ${data(u.dia)}: aproveitamento ${pct(u.real_pct)}, ` +
+                `esperado ${pct(u.modelo_pct)}` + (u.apoio_ons ? ', com apoio do ONS' : '') +
+                (u.kmeans_anomalia ? ', também anomalia do K-Means' : ''));
   }
-  if (usinas.length > 10) linhas.push(`• e mais ${usinas.length - 10}`);
+  if (j.alertas_geracao > Math.min(alertas.length, 12)) linhas.push(`• e mais ${j.alertas_geracao - Math.min(alertas.length, 12)}`);
+}
+// Anomalias do K-Means sem alerta de geracao: uma linha so, porque pesam menos.
+const so_kmeans = usinas.filter(u => u.kmeans_anomalia && !u.geracao_alerta);
+if (so_kmeans.length) {
+  const um_dia = new Set(so_kmeans.map(u => u.dia)).size === 1;
+  const nomes = so_kmeans.map(u => u.nom_usina.replace(/^CONJ\. /, '') + (um_dia ? '' : ' ' + data(u.dia)));
+  linhas.push('', `**Só anomalia do K-Means (${so_kmeans.length}${um_dia ? ', ' + data(so_kmeans[0].dia) : ''}):** ` +
+              nomes.join(', '));
 }
 const erros = j.mensagens_erro ?? [];
 if (erros.length) {

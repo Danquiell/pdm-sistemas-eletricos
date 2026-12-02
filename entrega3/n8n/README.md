@@ -17,8 +17,10 @@ gerado pelo `montar_workflow.py`, que lê o `../modelo_clima/eventos.sql`.
 | 9 | Erro ou alerta? | `AVISO: erro ou alerta`, com as usinas marcadas, ou `Fim: tudo normal` |
 | 10 | Envia ao Discord | Manda cada `FALHA` ou `AVISO` para o canal `#reports` do servidor `PDM \| ONS` |
 
-O resultado também fica no nó de aviso, dentro do n8n. A mensagem do Discord traz o aviso, até 10
-usinas marcadas, até 3 erros e o link da execução. Quando a conferência não encontra nada,
+O resultado também fica no nó de aviso, dentro do n8n. A mensagem do Discord diz o que a execução
+fez (dias e usina enviados, ou só conferência), o resumo da conferência, os alertas de geração com o
+aproveitamento real e o esperado, as usinas só com anomalia do K-Means em uma linha, até 3 erros e
+o link da execução. Quando a conferência não encontra nada,
 nenhuma mensagem é enviada. Se o Discord falhar, a execução continua e o erro aparece no nó
 **Envia ao Discord**.
 
